@@ -12,6 +12,7 @@
 using namespace std;
 
 
+//checkpoint
 
 // Shorthand type aliases -------------------------------------------------------
 typedef map<string, size_t> DBmap;
