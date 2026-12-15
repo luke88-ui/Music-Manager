@@ -368,3 +368,6 @@ cmake-build-*/
 
 # Compiled executables
 *.exe
+
+# Local VS Code workspace settings
+.vscode/settings.json
