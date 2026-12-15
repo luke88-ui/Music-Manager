@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# CMake build output
+build/
+cmake-build-*/
+
+# Compiled executables
+*.exe
+
+# Local VS Code workspace settings
+.vscode/settings.json
