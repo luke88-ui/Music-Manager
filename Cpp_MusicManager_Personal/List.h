@@ -7,9 +7,14 @@ class List //so we can do it automatically
 private:
 	Node<T>* head;
 	Node<T>* tail;
-	int size;
+	int size_;
 
 public:
+	int size() const
+	{
+		return size_;
+	}
+
 	bool empty() const
 	{
 		return head == nullptr;
@@ -50,7 +55,7 @@ public:
 
 				//Delete the actual node from heap memory completely!
 				delete current;
-				size--;
+				size_--;
 				return true; 
 				
 			}
@@ -65,39 +70,7 @@ public:
 
 		while (current != nullptr) {
 			if (current->data.getID() == targetID) {
-
-				//head
-				if (current == head) {
-					head = current->next;
-					if (head != nullptr) {
-						head->prev = nullptr;
-					}
-					else {
-						tail = nullptr; // List is now completely empty
-					}
-				}
-				//tail
-				else if (current == tail) {
-					tail = current->prev;
-					if (tail != nullptr) {
-						tail->next = nullptr;
-					}
-					else {
-						head = nullptr;
-					}
-				}
-				//middle
-				else {
-					current->prev->next = current->next;
-					current->next->prev = current->prev;
-				}
-
-				cout << current->data << endl;
-
-
-				size--;
 				return true;
-
 			}
 			current = current->next;
 		}
@@ -108,17 +81,27 @@ public:
 	{
 		head = nullptr;
 		tail = nullptr;
-		size = 0;
+		size_ = 0;
 	}
 	~List()
 	{
-		//TODO- write code here
+		Node<T>* current = head;
+
+			while (current != nullptr)
+			{
+				Node<T>* nextNode = current->next;
+				delete current;
+				current = nextNode;
+			}
+			  head = nullptr;
+				tail = nullptr;
+				size_ = 0;
 	}
 	//public interface
 	void push_back(T newData)
 	{
 		Node<T>* newnode = new Node<T>(newData);
-		size++;
+		size_++;
 
 		if (tail == nullptr)
 		{
@@ -138,7 +121,7 @@ public:
 	void push_front(T newData)
 	{
 		Node<T>* newnode = new Node<T>(newData); //new node in new address
-		size++;
+		size_++;
 
 		if (head == nullptr)
 		{
@@ -159,29 +142,36 @@ public:
 
 	void pop_back()
 	{
-		if (tail == nullptr)
-			throw exception("pop_back() ignored - list is empty");
+		   if (tail == nullptr)
+        throw exception("pop_back() ignored - list is empty");
 
-		if (size == 1) {
-			Node<T>* temp = head;
-			head = tail = nullptr;
-			size = 0;
-			delete temp;
-		}
-		else {
-			Node<T>* temp = tail;
-			Node<T>* before = tail->prev;
+    Node<T>* temp = tail;
+    tail = tail->prev;
 
-			before->next = nullptr;
-			tail = before;
-			delete temp;
-		}
-		size--;
+    if (tail == nullptr)
+        head = nullptr;
+    else
+        tail->next = nullptr;
+
+    delete temp;
+    size_--;
 	}
 
 	void pop_front()
 	{
+ if (head == nullptr)
+        throw exception("pop_front() ignored - list is empty");
 
+    Node<T>* temp = head;
+    head = head->next;
+
+    if (head == nullptr)
+        tail = nullptr;
+    else
+        head->prev = nullptr;
+
+    delete temp;
+    size_--;
 	}
 	
 	
@@ -226,7 +216,7 @@ public:
 			after->prev = before; //"goodbye" in betweener!
 
 			delete curr;
-			size--; //important last two.
+			size_--; //important last two.
 
 		}
 
@@ -238,7 +228,7 @@ public:
 	friend ostream& operator << (ostream& sout, const List& dl)
 	{
 		sout << "Personal Playlist: " <<
-			"Size: " << dl.size << ", Starting Song Address: " << dl.head << ", Ending song Address: " << dl.tail << endl;
+			"Size: " << dl.size_ << ", Starting Song Address: " << dl.head << ", Ending song Address: " << dl.tail << endl;
 
 		//Traverse the list
 		Node<T>* curr = dl.head; //start at head

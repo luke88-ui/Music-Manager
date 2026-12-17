@@ -17,3 +17,37 @@ add_executable(MusicLibraryManager
 target_include_directories(MusicLibraryManager PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(ListTests
+        tests/ListTests.cpp
+    )
+
+    target_include_directories(ListTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME ListTests COMMAND ListTests)
+
+    add_executable(DomainModelTests
+        tests/DomainModelTests.cpp
+    )
+
+    target_include_directories(DomainModelTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME DomainModelTests COMMAND DomainModelTests)
+
+    add_executable(MusicCollectionTests
+        tests/MusicCollectionTests.cpp
+    )
+
+    target_include_directories(MusicCollectionTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME MusicCollectionTests COMMAND MusicCollectionTests)
+endif()
