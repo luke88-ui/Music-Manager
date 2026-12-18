@@ -53,6 +53,43 @@ namespace
 		}
 	}
 
+	void testAddingAlbumCopiesInput()
+	{
+		music::domain::MusicCollection collection;
+		music::domain::Album album(10, "Original", "Artist", 2020);
+
+		CHECK(collection.addAlbum(album) == music::domain::AddAlbumResult::Added);
+		album.title = "Changed";
+
+		const auto stored = collection.findAlbum(10);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->title == "Original");
+		}
+	}
+
+	void testFindAlbumReturnsCopy()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "Original", "Artist"))
+			== music::domain::AddAlbumResult::Added);
+
+		auto found = collection.findAlbum(10);
+		CHECK(found.has_value());
+		if (found.has_value())
+		{
+			found->title = "Changed";
+		}
+
+		const auto stored = collection.findAlbum(10);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->title == "Original");
+		}
+	}
+
 	void testAddFindAndAllowStandaloneSong()
 	{
 		music::domain::MusicCollection collection;
@@ -81,6 +118,45 @@ namespace
 			CHECK(!standaloneSong->albumId.has_value());
 		}
 		CHECK(!collection.findSong(999).has_value());
+	}
+
+	void testAddingSongCopiesInput()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+			== music::domain::AddAlbumResult::Added);
+
+		music::domain::Song song(100, "Original", 1, 10);
+		CHECK(collection.addSong(song) == music::domain::AddSongResult::Added);
+		song.trackTitle = "Changed";
+
+		const auto stored = collection.findSong(100);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->trackTitle == "Original");
+		}
+	}
+
+	void testFindSongReturnsCopy()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addSong(music::domain::Song(100, "Original"))
+			== music::domain::AddSongResult::Added);
+
+		auto found = collection.findSong(100);
+		CHECK(found.has_value());
+		if (found.has_value())
+		{
+			found->trackTitle = "Changed";
+		}
+
+		const auto stored = collection.findSong(100);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->trackTitle == "Original");
+		}
 	}
 
 	void testRejectDuplicateSongId()
@@ -137,6 +213,29 @@ namespace
 		}
 	}
 
+	void testSongsForAlbumReturnsCopies()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addSong(music::domain::Song(100, "Original", 1, 10))
+			== music::domain::AddSongResult::Added);
+
+		auto songs = collection.songsForAlbum(10);
+		CHECK(songs.has_value());
+		if (songs.has_value() && !songs->empty())
+		{
+			(*songs)[0].trackTitle = "Changed";
+		}
+
+		const auto stored = collection.findSong(100);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->trackTitle == "Original");
+		}
+	}
+
 	void testDistinguishEmptyAlbumFromUnknownAlbum()
 	{
 		music::domain::MusicCollection collection;
@@ -166,10 +265,15 @@ int main()
 {
 	runTest("add and find album", testAddAndFindAlbum);
 	runTest("reject duplicate album ID", testRejectDuplicateAlbumId);
+	runTest("adding album copies input", testAddingAlbumCopiesInput);
+	runTest("find album returns copy", testFindAlbumReturnsCopy);
 	runTest("add, find, and allow standalone song", testAddFindAndAllowStandaloneSong);
+	runTest("adding song copies input", testAddingSongCopiesInput);
+	runTest("find song returns copy", testFindSongReturnsCopy);
 	runTest("reject duplicate song ID", testRejectDuplicateSongId);
 	runTest("reject song with unknown album", testRejectSongWithUnknownAlbum);
 	runTest("retrieve album songs in insertion order", testRetrieveAlbumSongsInInsertionOrder);
+	runTest("songs for album returns copies", testSongsForAlbumReturnsCopies);
 	runTest("distinguish empty album from unknown album", testDistinguishEmptyAlbumFromUnknownAlbum);
 
 	if (failures != 0)
