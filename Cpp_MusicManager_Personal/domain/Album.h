@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace music::domain
 {
@@ -14,6 +15,8 @@ namespace music::domain
         std::string title;
         std::string artistName;
         std::optional<int> releaseYear;
+        std::vector<std::int64_t> genreIds;
+        std::vector<std::int64_t> moodTagIds;
 
         Album(std::int64_t albumId, std::string albumTitle,
               std::string albumArtistName,
@@ -21,7 +24,9 @@ namespace music::domain
             : id(albumId),
               title(std::move(albumTitle)),
               artistName(std::move(albumArtistName)),
-              releaseYear(albumReleaseYear)
+              releaseYear(albumReleaseYear),
+              genreIds(),
+              moodTagIds()
         {
         }
     };
