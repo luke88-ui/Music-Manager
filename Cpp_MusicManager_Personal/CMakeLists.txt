@@ -43,6 +43,7 @@ if(BUILD_TESTING)
 
     add_executable(MusicCollectionTests
         tests/MusicCollectionTests.cpp
+        domain/MusicCollection.cpp
     )
 
     target_include_directories(MusicCollectionTests PRIVATE
