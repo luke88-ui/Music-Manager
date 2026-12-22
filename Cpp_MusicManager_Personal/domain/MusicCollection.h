@@ -1,0 +1,161 @@
+#pragma once
+
+#include "Album.h"
+#include "Genre.h"
+#include "MoodTag.h"
+#include "Song.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace music::domain
+{
+    enum class AddAlbumResult
+    {
+        Added,
+        DuplicateId
+    };
+
+    enum class AddSongResult
+    {
+        Added,
+        DuplicateId,
+        AlbumNotFound
+    };
+
+    enum class AddGenreResult
+    {
+        Added,
+        DuplicateId,
+        DuplicateName,
+        EmptyName
+    };
+
+    enum class RenameGenreResult
+    {
+        Renamed,
+        GenreNotFound,
+        DuplicateName,
+        EmptyName
+    };
+
+    enum class AddMoodTagResult
+    {
+        Added,
+        DuplicateId,
+        DuplicateName,
+        EmptyName
+    };
+
+    enum class RenameMoodTagResult
+    {
+        Renamed,
+        MoodTagNotFound,
+        DuplicateName,
+        EmptyName
+    };
+
+    enum class AddGenreToAlbumResult
+    {
+        Added,
+        AlbumNotFound,
+        GenreNotFound,
+        AlreadyAssociated
+    };
+
+    enum class RemoveGenreFromAlbumResult
+    {
+        Removed,
+        AlbumNotFound,
+        GenreNotFound,
+        NotAssociated
+    };
+
+    enum class AddMoodTagToAlbumResult
+    {
+        Added,
+        AlbumNotFound,
+        MoodTagNotFound,
+        AlreadyAssociated
+    };
+
+    enum class RemoveMoodTagFromAlbumResult
+    {
+        Removed,
+        AlbumNotFound,
+        MoodTagNotFound,
+        NotAssociated
+    };
+
+    class MusicCollection
+    {
+    private:
+        std::vector<Album> albums_;
+        std::vector<Song> songs_;
+        std::vector<Genre> genres_;
+        std::vector<MoodTag> moodTags_;
+
+        // Check whether an album ID already exists
+        bool hasAlbum(std::int64_t albumId) const;
+        static bool isAsciiWhitespace(char character);
+        static std::string trimLabelName(const std::string& displayName);
+        static std::string normalizedLabelName(const std::string& displayName);
+
+    public:
+
+        // Add a new album to the collection
+        AddAlbumResult addAlbum(Album newAlbum);
+
+        // Add a new song to the collection
+        AddSongResult addSong(Song newSong);
+
+        // Find an album using its ID
+        std::optional<Album> findAlbum(std::int64_t albumId) const;
+
+        // Find a song using its ID
+        std::optional<Song> findSong(std::int64_t songId) const;
+
+        // Return a copy of every album in the collection.
+        std::vector<Album> getAllAlbums() const;
+
+        // Return a copy of every song in the collection.
+        std::vector<Song> getAllSongs() const;
+
+        // Retrieve all songs belonging to an album
+        std::optional<std::vector<Song>> songsForAlbum(std::int64_t albumId) const;
+
+        AddGenreResult addGenre(Genre newGenre);
+        std::optional<Genre> findGenre(std::int64_t genreId) const;
+        std::vector<Genre> getAllGenres() const;
+        RenameGenreResult renameGenre(
+            std::int64_t genreId,
+            std::string newDisplayName);
+
+        AddMoodTagResult addMoodTag(MoodTag newMoodTag);
+        std::optional<MoodTag> findMoodTag(std::int64_t moodTagId) const;
+        std::vector<MoodTag> getAllMoodTags() const;
+        RenameMoodTagResult renameMoodTag(
+            std::int64_t moodTagId,
+            std::string newDisplayName);
+
+        AddGenreToAlbumResult addGenreToAlbum(
+            std::int64_t albumId,
+            std::int64_t genreId);
+
+        RemoveGenreFromAlbumResult removeGenreFromAlbum(
+            std::int64_t albumId,
+            std::int64_t genreId);
+
+        AddMoodTagToAlbumResult addMoodTagToAlbum(
+            std::int64_t albumId,
+            std::int64_t moodTagId);
+
+        RemoveMoodTagFromAlbumResult removeMoodTagFromAlbum(
+            std::int64_t albumId,
+            std::int64_t moodTagId);
+    };
+}

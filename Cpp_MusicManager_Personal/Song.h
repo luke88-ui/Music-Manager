@@ -15,9 +15,6 @@ private:
 	string track;
 	string artist;
 
-
-
-
 public:
 	//mutators
 	void setID(int i)
