@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Album.h"
+#include "Artist.h"
 #include "Genre.h"
 #include "MoodTag.h"
 #include "Song.h"
@@ -17,7 +18,9 @@ namespace music::domain
     enum class AddAlbumResult
     {
         Added,
-        DuplicateId
+        DuplicateId,
+        DuplicateArtistId,
+        ArtistNotFound
     };
 
     enum class AddSongResult
@@ -25,6 +28,36 @@ namespace music::domain
         Added,
         DuplicateId,
         AlbumNotFound
+    };
+
+    enum class AddArtistResult
+    {
+        Added,
+        DuplicateId,
+        EmptyName
+    };
+
+    enum class RenameArtistResult
+    {
+        Renamed,
+        ArtistNotFound,
+        EmptyName
+    };
+
+    enum class AddArtistToAlbumResult
+    {
+        Added,
+        AlbumNotFound,
+        ArtistNotFound,
+        AlreadyAssociated
+    };
+
+    enum class RemoveArtistFromAlbumResult
+    {
+        Removed,
+        AlbumNotFound,
+        ArtistNotFound,
+        NotAssociated
     };
 
     enum class AddGenreResult
@@ -96,6 +129,7 @@ namespace music::domain
     private:
         std::vector<Album> albums_;
         std::vector<Song> songs_;
+        std::vector<Artist> artists_;
         std::vector<Genre> genres_;
         std::vector<MoodTag> moodTags_;
 
@@ -127,6 +161,19 @@ namespace music::domain
 
         // Retrieve all songs belonging to an album
         std::optional<std::vector<Song>> songsForAlbum(std::int64_t albumId) const;
+
+        AddArtistResult addArtist(Artist newArtist);
+        std::optional<Artist> findArtist(std::int64_t artistId) const;
+        std::vector<Artist> getAllArtists() const;
+        RenameArtistResult renameArtist(
+            std::int64_t artistId,
+            std::string newDisplayName);
+        AddArtistToAlbumResult addArtistToAlbum(
+            std::int64_t albumId,
+            std::int64_t artistId);
+        RemoveArtistFromAlbumResult removeArtistFromAlbum(
+            std::int64_t albumId,
+            std::int64_t artistId);
 
         AddGenreResult addGenre(Genre newGenre);
         std::optional<Genre> findGenre(std::int64_t genreId) const;

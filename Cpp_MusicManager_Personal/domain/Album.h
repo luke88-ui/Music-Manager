@@ -13,17 +13,17 @@ namespace music::domain
     {
         std::int64_t id;
         std::string title;
-        std::string artistName;
+        std::vector<std::int64_t> artistIds;
         std::optional<int> releaseYear;
         std::vector<std::int64_t> genreIds;
         std::vector<std::int64_t> moodTagIds;
 
         Album(std::int64_t albumId, std::string albumTitle,
-              std::string albumArtistName,
+              std::vector<std::int64_t> albumArtistIds,
               std::optional<int> albumReleaseYear = std::nullopt)
             : id(albumId),
               title(std::move(albumTitle)),
-              artistName(std::move(albumArtistName)),
+              artistIds(std::move(albumArtistIds)),
               releaseYear(albumReleaseYear),
               genreIds(),
               moodTagIds()

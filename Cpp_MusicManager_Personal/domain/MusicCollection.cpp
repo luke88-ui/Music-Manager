@@ -64,6 +64,35 @@ namespace music::domain
             }
         }
 
+        for (std::size_t i = 0; i < newAlbum.artistIds.size(); i++)
+        {
+            for (std::size_t j = 0; j < i; j++)
+            {
+                if (newAlbum.artistIds[i] == newAlbum.artistIds[j])
+                {
+                    return AddAlbumResult::DuplicateArtistId;
+                }
+            }
+        }
+
+        for (std::int64_t artistId : newAlbum.artistIds)
+        {
+            bool artistExists = false;
+            for (const Artist& artist : artists_)
+            {
+                if (artist.id == artistId)
+                {
+                    artistExists = true;
+                    break;
+                }
+            }
+
+            if (!artistExists)
+            {
+                return AddAlbumResult::ArtistNotFound;
+            }
+        }
+
         albums_.push_back(newAlbum);
         return AddAlbumResult::Added;
     }
@@ -148,6 +177,161 @@ namespace music::domain
         }
 
         return result;
+    }
+
+    AddArtistResult MusicCollection::addArtist(Artist newArtist)
+    {
+        newArtist.displayName = trimLabelName(newArtist.displayName);
+        if (newArtist.displayName.empty())
+        {
+            return AddArtistResult::EmptyName;
+        }
+
+        for (const Artist& artist : artists_)
+        {
+            if (artist.id == newArtist.id)
+            {
+                return AddArtistResult::DuplicateId;
+            }
+        }
+
+        artists_.push_back(std::move(newArtist));
+        return AddArtistResult::Added;
+    }
+
+    std::optional<Artist> MusicCollection::findArtist(
+        std::int64_t artistId) const
+    {
+        for (const Artist& artist : artists_)
+        {
+            if (artist.id == artistId)
+            {
+                return artist;
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    std::vector<Artist> MusicCollection::getAllArtists() const
+    {
+        return artists_;
+    }
+
+    RenameArtistResult MusicCollection::renameArtist(
+        std::int64_t artistId,
+        std::string newDisplayName)
+    {
+        for (Artist& artist : artists_)
+        {
+            if (artist.id == artistId)
+            {
+                newDisplayName = trimLabelName(newDisplayName);
+                if (newDisplayName.empty())
+                {
+                    return RenameArtistResult::EmptyName;
+                }
+
+                artist.displayName = std::move(newDisplayName);
+                return RenameArtistResult::Renamed;
+            }
+        }
+
+        return RenameArtistResult::ArtistNotFound;
+    }
+
+    AddArtistToAlbumResult MusicCollection::addArtistToAlbum(
+        std::int64_t albumId,
+        std::int64_t artistId)
+    {
+        Album* album = nullptr;
+        for (Album& existingAlbum : albums_)
+        {
+            if (existingAlbum.id == albumId)
+            {
+                album = &existingAlbum;
+                break;
+            }
+        }
+
+        if (album == nullptr)
+        {
+            return AddArtistToAlbumResult::AlbumNotFound;
+        }
+
+        bool artistExists = false;
+        for (const Artist& artist : artists_)
+        {
+            if (artist.id == artistId)
+            {
+                artistExists = true;
+                break;
+            }
+        }
+
+        if (!artistExists)
+        {
+            return AddArtistToAlbumResult::ArtistNotFound;
+        }
+
+        for (std::int64_t associatedArtistId : album->artistIds)
+        {
+            if (associatedArtistId == artistId)
+            {
+                return AddArtistToAlbumResult::AlreadyAssociated;
+            }
+        }
+
+        album->artistIds.push_back(artistId);
+        return AddArtistToAlbumResult::Added;
+    }
+
+    RemoveArtistFromAlbumResult MusicCollection::removeArtistFromAlbum(
+        std::int64_t albumId,
+        std::int64_t artistId)
+    {
+        Album* album = nullptr;
+        for (Album& existingAlbum : albums_)
+        {
+            if (existingAlbum.id == albumId)
+            {
+                album = &existingAlbum;
+                break;
+            }
+        }
+
+        if (album == nullptr)
+        {
+            return RemoveArtistFromAlbumResult::AlbumNotFound;
+        }
+
+        bool artistExists = false;
+        for (const Artist& artist : artists_)
+        {
+            if (artist.id == artistId)
+            {
+                artistExists = true;
+                break;
+            }
+        }
+
+        if (!artistExists)
+        {
+            return RemoveArtistFromAlbumResult::ArtistNotFound;
+        }
+
+        for (auto association = album->artistIds.begin();
+             association != album->artistIds.end();
+             ++association)
+        {
+            if (*association == artistId)
+            {
+                album->artistIds.erase(association);
+                return RemoveArtistFromAlbumResult::Removed;
+            }
+        }
+
+        return RemoveArtistFromAlbumResult::NotAssociated;
     }
 
     AddGenreResult MusicCollection::addGenre(Genre newGenre)

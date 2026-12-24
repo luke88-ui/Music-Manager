@@ -20,7 +20,9 @@ namespace
 	void testAddAndFindAlbum()
 	{
 		music::domain::MusicCollection collection;
-		const music::domain::Album album(10, "Album", "Artist", 2020);
+		CHECK(collection.addArtist(music::domain::Artist(7, "Artist"))
+			== music::domain::AddArtistResult::Added);
+		const music::domain::Album album(10, "Album", {7}, 2020);
 
 		CHECK(collection.addAlbum(album) == music::domain::AddAlbumResult::Added);
 
@@ -29,7 +31,11 @@ namespace
 		if (found.has_value())
 		{
 			CHECK(found->title == "Album");
-			CHECK(found->artistName == "Artist");
+			CHECK(found->artistIds.size() == 1);
+			if (found->artistIds.size() == 1)
+			{
+				CHECK(found->artistIds[0] == 7);
+			}
 			CHECK(found->releaseYear == 2020);
 		}
 		CHECK(!collection.findAlbum(999).has_value());
@@ -38,10 +44,14 @@ namespace
 	void testRejectDuplicateAlbumId()
 	{
 		music::domain::MusicCollection collection;
+		CHECK(collection.addArtist(music::domain::Artist(1, "Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Other Artist"))
+			== music::domain::AddArtistResult::Added);
 
-		CHECK(collection.addAlbum(music::domain::Album(10, "Original", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Original", {1}))
 			== music::domain::AddAlbumResult::Added);
-		CHECK(collection.addAlbum(music::domain::Album(10, "Replacement", "Other"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Replacement", {2}))
 			== music::domain::AddAlbumResult::DuplicateId);
 
 		const auto found = collection.findAlbum(10);
@@ -49,14 +59,99 @@ namespace
 		if (found.has_value())
 		{
 			CHECK(found->title == "Original");
-			CHECK(found->artistName == "Artist");
+			CHECK(found->artistIds.size() == 1);
+			if (found->artistIds.size() == 1)
+			{
+				CHECK(found->artistIds[0] == 1);
+			}
+		}
+	}
+
+	void testRejectAlbumWithDuplicateArtistIds()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addArtist(music::domain::Artist(1, "First Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Second Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addAlbum(music::domain::Album(10, "Existing", {1, 2}))
+			== music::domain::AddAlbumResult::Added);
+
+		CHECK(collection.addAlbum(music::domain::Album(20, "Duplicate", {1, 1}))
+			== music::domain::AddAlbumResult::DuplicateArtistId);
+
+		CHECK(collection.getAllAlbums().size() == 1);
+		CHECK(!collection.findAlbum(20).has_value());
+		const auto existing = collection.findAlbum(10);
+		CHECK(existing.has_value());
+		if (existing.has_value())
+		{
+			CHECK(existing->title == "Existing");
+			CHECK(existing->artistIds.size() == 2);
+			if (existing->artistIds.size() == 2)
+			{
+				CHECK(existing->artistIds[0] == 1);
+				CHECK(existing->artistIds[1] == 2);
+			}
+		}
+	}
+
+	void testRejectAlbumWithUnknownArtistId()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addArtist(music::domain::Artist(1, "Known Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addAlbum(music::domain::Album(10, "Existing", {1}))
+			== music::domain::AddAlbumResult::Added);
+
+		CHECK(collection.addAlbum(music::domain::Album(20, "Unknown Artist", {1, 999}))
+			== music::domain::AddAlbumResult::ArtistNotFound);
+
+		CHECK(collection.getAllAlbums().size() == 1);
+		CHECK(!collection.findAlbum(20).has_value());
+		const auto existing = collection.findAlbum(10);
+		CHECK(existing.has_value());
+		if (existing.has_value())
+		{
+			CHECK(existing->title == "Existing");
+			CHECK(existing->artistIds.size() == 1);
+			if (existing->artistIds.size() == 1)
+			{
+				CHECK(existing->artistIds[0] == 1);
+			}
+		}
+	}
+
+	void testAddAlbumWithMultipleValidArtists()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addArtist(music::domain::Artist(1, "First Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Second Artist"))
+			== music::domain::AddArtistResult::Added);
+
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {1, 2}))
+			== music::domain::AddAlbumResult::Added);
+
+		const auto album = collection.findAlbum(10);
+		CHECK(album.has_value());
+		if (album.has_value())
+		{
+			CHECK(album->artistIds.size() == 2);
+			if (album->artistIds.size() == 2)
+			{
+				CHECK(album->artistIds[0] == 1);
+				CHECK(album->artistIds[1] == 2);
+			}
 		}
 	}
 
 	void testAddingAlbumCopiesInput()
 	{
 		music::domain::MusicCollection collection;
-		music::domain::Album album(10, "Original", "Artist", 2020);
+		CHECK(collection.addArtist(music::domain::Artist(7, "Artist"))
+			== music::domain::AddArtistResult::Added);
+		music::domain::Album album(10, "Original", {7}, 2020);
 
 		CHECK(collection.addAlbum(album) == music::domain::AddAlbumResult::Added);
 		album.title = "Changed";
@@ -72,7 +167,7 @@ namespace
 	void testFindAlbumReturnsCopy()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Original", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Original", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		auto found = collection.findAlbum(10);
@@ -93,7 +188,7 @@ namespace
 	void testAddFindAndAllowStandaloneSong()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		CHECK(collection.addSong(music::domain::Song(100, "Album Track", 1, 10))
@@ -123,7 +218,7 @@ namespace
 	void testAddingSongCopiesInput()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		music::domain::Song song(100, "Original", 1, 10);
@@ -188,9 +283,9 @@ namespace
 	void testRetrieveAlbumSongsInInsertionOrder()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "First Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "First Album", {}))
 			== music::domain::AddAlbumResult::Added);
-		CHECK(collection.addAlbum(music::domain::Album(20, "Second Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(20, "Second Album", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		CHECK(collection.addSong(music::domain::Song(100, "First Track", 1, 10))
@@ -216,7 +311,7 @@ namespace
 	void testSongsForAlbumReturnsCopies()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addSong(music::domain::Song(100, "Original", 1, 10))
 			== music::domain::AddSongResult::Added);
@@ -239,9 +334,9 @@ namespace
 	void testGetAllAlbums()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "First", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "First", {}))
 			== music::domain::AddAlbumResult::Added);
-		CHECK(collection.addAlbum(music::domain::Album(20, "Second", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(20, "Second", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		const auto albums = collection.getAllAlbums();
@@ -256,7 +351,7 @@ namespace
 	void testGetAllSongsIncludesStandaloneSongs()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addSong(music::domain::Song(100, "Album Track", 1, 10))
 			== music::domain::AddSongResult::Added);
@@ -276,7 +371,7 @@ namespace
 	void testGetAllReturnsCopies()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Original Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Original Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addSong(music::domain::Song(100, "Original Song", 1, 10))
 			== music::domain::AddSongResult::Added);
@@ -319,7 +414,7 @@ namespace
 	void testDistinguishEmptyAlbumFromUnknownAlbum()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Empty Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Empty Album", {}))
 			== music::domain::AddAlbumResult::Added);
 
 		const auto emptyAlbumSongs = collection.songsForAlbum(10);
@@ -330,6 +425,228 @@ namespace
 		}
 
 		CHECK(!collection.songsForAlbum(999).has_value());
+	}
+
+	void testArtistAddFindListAndRename()
+	{
+		music::domain::MusicCollection collection;
+
+		CHECK(collection.addArtist(music::domain::Artist(1, "  Miles Davis "))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Miles Davis"))
+			== music::domain::AddArtistResult::Added);
+
+		const auto found = collection.findArtist(1);
+		CHECK(found.has_value());
+		if (found.has_value())
+		{
+			CHECK(found->id == 1);
+			CHECK(found->displayName == "Miles Davis");
+		}
+
+		const auto artists = collection.getAllArtists();
+		CHECK(artists.size() == 2);
+		if (artists.size() == 2)
+		{
+			CHECK(artists[0].id == 1);
+			CHECK(artists[1].id == 2);
+			CHECK(artists[0].displayName == artists[1].displayName);
+		}
+
+		CHECK(collection.renameArtist(1, "  Miles Davis Quintet ")
+			== music::domain::RenameArtistResult::Renamed);
+		const auto renamed = collection.findArtist(1);
+		CHECK(renamed.has_value());
+		if (renamed.has_value())
+		{
+			CHECK(renamed->id == 1);
+			CHECK(renamed->displayName == "Miles Davis Quintet");
+		}
+	}
+
+	void testRejectDuplicateArtistId()
+	{
+		music::domain::MusicCollection collection;
+
+		CHECK(collection.addArtist(music::domain::Artist(1, "Miles Davis"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(1, "John Coltrane"))
+			== music::domain::AddArtistResult::DuplicateId);
+
+		const auto existing = collection.findArtist(1);
+		CHECK(existing.has_value());
+		if (existing.has_value())
+		{
+			CHECK(existing->displayName == "Miles Davis");
+		}
+		CHECK(collection.getAllArtists().size() == 1);
+	}
+
+	void testRejectEmptyAndWhitespaceOnlyArtistNames()
+	{
+		music::domain::MusicCollection collection;
+
+		CHECK(collection.addArtist(music::domain::Artist(1, ""))
+			== music::domain::AddArtistResult::EmptyName);
+		CHECK(collection.addArtist(music::domain::Artist(2, " \t\n "))
+			== music::domain::AddArtistResult::EmptyName);
+		CHECK(collection.getAllArtists().empty());
+
+		CHECK(collection.addArtist(music::domain::Artist(3, "Valid Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.renameArtist(3, "")
+			== music::domain::RenameArtistResult::EmptyName);
+		CHECK(collection.renameArtist(3, " \t\n ")
+			== music::domain::RenameArtistResult::EmptyName);
+
+		const auto unchanged = collection.findArtist(3);
+		CHECK(unchanged.has_value());
+		if (unchanged.has_value())
+		{
+			CHECK(unchanged->id == 3);
+			CHECK(unchanged->displayName == "Valid Artist");
+		}
+	}
+
+	void testRenameMissingArtistReturnsNotFound()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addArtist(music::domain::Artist(1, "Miles Davis"))
+			== music::domain::AddArtistResult::Added);
+
+		CHECK(collection.renameArtist(999, "John Coltrane")
+			== music::domain::RenameArtistResult::ArtistNotFound);
+
+		const auto unchanged = collection.findArtist(1);
+		CHECK(unchanged.has_value());
+		if (unchanged.has_value())
+		{
+			CHECK(unchanged->id == 1);
+			CHECK(unchanged->displayName == "Miles Davis");
+		}
+	}
+
+	void testEmptyArtistResults()
+	{
+		const music::domain::MusicCollection collection;
+
+		CHECK(!collection.findArtist(1).has_value());
+		CHECK(collection.getAllArtists().empty());
+	}
+
+	void testAddArtistsToAlbumPreservesOrderAndRejectsDuplicates()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(1, "First Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Second Artist"))
+			== music::domain::AddArtistResult::Added);
+
+		CHECK(collection.addArtistToAlbum(10, 1)
+			== music::domain::AddArtistToAlbumResult::Added);
+		CHECK(collection.addArtistToAlbum(10, 2)
+			== music::domain::AddArtistToAlbumResult::Added);
+		CHECK(collection.addArtistToAlbum(10, 1)
+			== music::domain::AddArtistToAlbumResult::AlreadyAssociated);
+
+		const auto album = collection.findAlbum(10);
+		CHECK(album.has_value());
+		if (album.has_value())
+		{
+			CHECK(album->artistIds.size() == 2);
+			if (album->artistIds.size() == 2)
+			{
+				CHECK(album->artistIds[0] == 1);
+				CHECK(album->artistIds[1] == 2);
+			}
+		}
+	}
+
+	void testArtistAlbumAssociationValidation()
+	{
+		music::domain::MusicCollection collection;
+
+		CHECK(collection.addArtistToAlbum(999, 999)
+			== music::domain::AddArtistToAlbumResult::AlbumNotFound);
+		CHECK(collection.removeArtistFromAlbum(999, 999)
+			== music::domain::RemoveArtistFromAlbumResult::AlbumNotFound);
+
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addArtistToAlbum(10, 999)
+			== music::domain::AddArtistToAlbumResult::ArtistNotFound);
+		CHECK(collection.removeArtistFromAlbum(10, 999)
+			== music::domain::RemoveArtistFromAlbumResult::ArtistNotFound);
+	}
+
+	void testRemovingArtistFromAlbumPreservesOtherArtistsAndArtist()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(1, "First Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(2, "Second Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtistToAlbum(10, 1)
+			== music::domain::AddArtistToAlbumResult::Added);
+		CHECK(collection.addArtistToAlbum(10, 2)
+			== music::domain::AddArtistToAlbumResult::Added);
+
+		CHECK(collection.removeArtistFromAlbum(10, 1)
+			== music::domain::RemoveArtistFromAlbumResult::Removed);
+		CHECK(collection.removeArtistFromAlbum(10, 1)
+			== music::domain::RemoveArtistFromAlbumResult::NotAssociated);
+
+		const auto album = collection.findAlbum(10);
+		CHECK(album.has_value());
+		if (album.has_value())
+		{
+			CHECK(album->artistIds.size() == 1);
+			if (album->artistIds.size() == 1)
+			{
+				CHECK(album->artistIds[0] == 2);
+			}
+		}
+		CHECK(collection.findArtist(1).has_value());
+	}
+
+	void testArtistCanBeAssociatedWithMultipleAlbums()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(music::domain::Album(10, "First Album", {}))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addAlbum(music::domain::Album(20, "Second Album", {}))
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(1, "Shared Artist"))
+			== music::domain::AddArtistResult::Added);
+
+		CHECK(collection.addArtistToAlbum(10, 1)
+			== music::domain::AddArtistToAlbumResult::Added);
+		CHECK(collection.addArtistToAlbum(20, 1)
+			== music::domain::AddArtistToAlbumResult::Added);
+		CHECK(collection.removeArtistFromAlbum(10, 1)
+			== music::domain::RemoveArtistFromAlbumResult::Removed);
+
+		const auto firstAlbum = collection.findAlbum(10);
+		const auto secondAlbum = collection.findAlbum(20);
+		CHECK(firstAlbum.has_value());
+		CHECK(secondAlbum.has_value());
+		if (firstAlbum.has_value())
+		{
+			CHECK(firstAlbum->artistIds.empty());
+		}
+		if (secondAlbum.has_value())
+		{
+			CHECK(secondAlbum->artistIds.size() == 1);
+			if (secondAlbum->artistIds.size() == 1)
+			{
+				CHECK(secondAlbum->artistIds[0] == 1);
+			}
+		}
+		CHECK(collection.findArtist(1).has_value());
 	}
 
 	void testGenreAddFindListAndRename()
@@ -562,7 +879,7 @@ namespace
 	void testAlbumAssociationsStartEmptyAndAllowMultipleLabels()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addGenre(music::domain::Genre(1, "Jazz"))
 			== music::domain::AddGenreResult::Added);
@@ -612,7 +929,7 @@ namespace
 	void testAssociationValidationAndDuplicateRejection()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addGenre(music::domain::Genre(1, "Jazz"))
 			== music::domain::AddGenreResult::Added);
@@ -641,7 +958,7 @@ namespace
 	void testRemovingAssociationsPreservesOtherAssociationsAndLabels()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addGenre(music::domain::Genre(1, "Jazz"))
 			== music::domain::AddGenreResult::Added);
@@ -700,9 +1017,9 @@ namespace
 	void testAlbumsCanShareGenreIndependently()
 	{
 		music::domain::MusicCollection collection;
-		CHECK(collection.addAlbum(music::domain::Album(10, "First Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(10, "First Album", {}))
 			== music::domain::AddAlbumResult::Added);
-		CHECK(collection.addAlbum(music::domain::Album(20, "Second Album", "Artist"))
+		CHECK(collection.addAlbum(music::domain::Album(20, "Second Album", {}))
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addGenre(music::domain::Genre(1, "Jazz"))
 			== music::domain::AddGenreResult::Added);
@@ -747,6 +1064,9 @@ int main()
 {
 	runTest("add and find album", testAddAndFindAlbum);
 	runTest("reject duplicate album ID", testRejectDuplicateAlbumId);
+	runTest("reject album with duplicate artist IDs", testRejectAlbumWithDuplicateArtistIds);
+	runTest("reject album with unknown artist ID", testRejectAlbumWithUnknownArtistId);
+	runTest("add album with multiple valid artists", testAddAlbumWithMultipleValidArtists);
 	runTest("adding album copies input", testAddingAlbumCopiesInput);
 	runTest("find album returns copy", testFindAlbumReturnsCopy);
 	runTest("add, find, and allow standalone song", testAddFindAndAllowStandaloneSong);
@@ -761,6 +1081,15 @@ int main()
 	runTest("get all methods return copies", testGetAllReturnsCopies);
 	runTest("get all methods return empty vectors", testGetAllReturnsEmptyVectorsForEmptyCollection);
 	runTest("distinguish empty album from unknown album", testDistinguishEmptyAlbumFromUnknownAlbum);
+	runTest("artist add, find, list, and rename", testArtistAddFindListAndRename);
+	runTest("reject duplicate artist ID", testRejectDuplicateArtistId);
+	runTest("reject empty and whitespace-only artist names", testRejectEmptyAndWhitespaceOnlyArtistNames);
+	runTest("rename missing artist returns not found", testRenameMissingArtistReturnsNotFound);
+	runTest("empty artist results", testEmptyArtistResults);
+	runTest("add artists to album preserves order and rejects duplicates", testAddArtistsToAlbumPreservesOrderAndRejectsDuplicates);
+	runTest("artist album association validation", testArtistAlbumAssociationValidation);
+	runTest("removing artist from album preserves other artists and Artist", testRemovingArtistFromAlbumPreservesOtherArtistsAndArtist);
+	runTest("artist can be associated with multiple albums", testArtistCanBeAssociatedWithMultipleAlbums);
 	runTest("genre add, find, list, and rename", testGenreAddFindListAndRename);
 	runTest("reject duplicate genre ID and name", testRejectDuplicateGenreIdAndName);
 	runTest("reject duplicate genre name when renaming", testRejectDuplicateGenreNameWhenRenaming);

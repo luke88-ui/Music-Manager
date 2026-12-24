@@ -1,4 +1,5 @@
 #include "domain/Album.h"
+#include "domain/Artist.h"
 #include "domain/Song.h"
 
 #include <iostream>
@@ -22,15 +23,28 @@ namespace
 
 	void testAlbumFields()
 	{
-		const music::domain::Album album(42, "Kind of Blue", "Miles Davis");
+		const music::domain::Album album(42, "Kind of Blue", {7, 8});
 
 		CHECK(album.id == 42);
 		CHECK(album.title == "Kind of Blue");
-		CHECK(album.artistName == "Miles Davis");
+		CHECK(album.artistIds.size() == 2);
+		if (album.artistIds.size() == 2)
+		{
+			CHECK(album.artistIds[0] == 7);
+			CHECK(album.artistIds[1] == 8);
+		}
 		CHECK(!album.releaseYear.has_value());
 
-		const music::domain::Album datedAlbum(43, "Blue Train", "John Coltrane", 1957);
+		const music::domain::Album datedAlbum(43, "Blue Train", {9}, 1957);
 		CHECK(datedAlbum.releaseYear == 1957);
+	}
+
+	void testArtistFields()
+	{
+		const music::domain::Artist artist(42, "Miles Davis");
+
+		CHECK(artist.id == 42);
+		CHECK(artist.displayName == "Miles Davis");
 	}
 
 	void testSongFields()
@@ -55,7 +69,7 @@ namespace
 
 	void testMultipleSongsCanReferenceOneAlbum()
 	{
-		const music::domain::Album album(55, "Album", "Artist");
+		const music::domain::Album album(55, "Album", {});
 		const music::domain::Song firstSong(3001, "First Track", 1, album.id);
 		const music::domain::Song secondSong(3002, "Second Track", 2, album.id);
 
@@ -75,7 +89,8 @@ namespace
 
 int main()
 {
-	runTest("album fields and optional release year", testAlbumFields);
+	runTest("album fields and artist IDs", testAlbumFields);
+	runTest("artist fields", testArtistFields);
 	runTest("song fields and album reference", testSongFields);
 	runTest("standalone song", testStandaloneSong);
 	runTest("multiple songs reference one album", testMultipleSongsCanReferenceOneAlbum);
