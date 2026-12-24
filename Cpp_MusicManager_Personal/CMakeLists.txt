@@ -18,6 +18,18 @@ target_include_directories(MusicLibraryManager PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+option(BUILD_MUSICCRATE "Build the Qt Widgets desktop application" OFF)
+
+if(BUILD_MUSICCRATE)
+    find_package(Qt6 6.12.1 REQUIRED COMPONENTS Widgets)
+
+    add_executable(MusicCrate
+        app/MusicCrateMain.cpp
+    )
+
+    target_link_libraries(MusicCrate PRIVATE Qt6::Widgets)
+endif()
+
 include(CTest)
 
 if(BUILD_TESTING)

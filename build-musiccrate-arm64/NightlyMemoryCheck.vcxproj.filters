@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CMakeFiles\709b1e98b708dafbf93b8a99fe8560cf\NightlyMemoryCheck.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CMakeFiles\NightlyMemoryCheck" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{A95B74A0-9BA7-351D-83A4-DBDDD62CF10D}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

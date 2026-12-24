@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-arm64\CMakeFiles\7b7b7f56f0dd498edc201f722b4f8428\Continuous.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-arm64\CMakeFiles\Continuous" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{7F48F846-A0FE-326D-ABB3-CF3D6868992C}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

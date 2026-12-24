@@ -1,0 +1,12 @@
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/MusicLibraryManager.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/MusicCrate.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/Experimental.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/Nightly.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/Continuous.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/NightlyMemoryCheck.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ListTests.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/DomainModelTests.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/MusicCollectionTests.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/RUN_TESTS.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ALL_BUILD.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ZERO_CHECK.dir
