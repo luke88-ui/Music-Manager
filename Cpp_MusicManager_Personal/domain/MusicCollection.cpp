@@ -1,5 +1,6 @@
 #include "MusicCollection.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace music::domain
@@ -93,8 +94,96 @@ namespace music::domain
             }
         }
 
+        for (std::size_t i = 0; i < newAlbum.genreIds.size(); i++)
+        {
+            for (std::size_t j = 0; j < i; j++)
+            {
+                if (newAlbum.genreIds[i] == newAlbum.genreIds[j])
+                {
+                    return AddAlbumResult::DuplicateGenreId;
+                }
+            }
+        }
+
+        for (std::int64_t genreId : newAlbum.genreIds)
+        {
+            bool genreExists = false;
+            for (const Genre& genre : genres_)
+            {
+                if (genre.id == genreId)
+                {
+                    genreExists = true;
+                    break;
+                }
+            }
+
+            if (!genreExists)
+            {
+                return AddAlbumResult::GenreNotFound;
+            }
+        }
+
+        for (std::size_t i = 0; i < newAlbum.moodTagIds.size(); i++)
+        {
+            for (std::size_t j = 0; j < i; j++)
+            {
+                if (newAlbum.moodTagIds[i] == newAlbum.moodTagIds[j])
+                {
+                    return AddAlbumResult::DuplicateMoodTagId;
+                }
+            }
+        }
+
+        for (std::int64_t moodTagId : newAlbum.moodTagIds)
+        {
+            bool moodTagExists = false;
+            for (const MoodTag& moodTag : moodTags_)
+            {
+                if (moodTag.id == moodTagId)
+                {
+                    moodTagExists = true;
+                    break;
+                }
+            }
+
+            if (!moodTagExists)
+            {
+                return AddAlbumResult::MoodTagNotFound;
+            }
+        }
+
         albums_.push_back(newAlbum);
         return AddAlbumResult::Added;
+    }
+
+    RemoveAlbumResult MusicCollection::removeAlbum(std::int64_t albumId)
+    {
+        auto album = std::find_if(
+            albums_.begin(),
+            albums_.end(),
+            [albumId](const Album& existingAlbum)
+            {
+                return existingAlbum.id == albumId;
+            });
+
+        if (album == albums_.end())
+        {
+            return RemoveAlbumResult::AlbumNotFound;
+        }
+
+        albums_.erase(album);
+        songs_.erase(
+            std::remove_if(
+                songs_.begin(),
+                songs_.end(),
+                [albumId](const Song& song)
+                {
+                    return song.albumId.has_value()
+                        && song.albumId.value() == albumId;
+                }),
+            songs_.end());
+
+        return RemoveAlbumResult::AlbumRemoved;
     }
 
     AddSongResult MusicCollection::addSong(Song newSong)
@@ -413,6 +502,35 @@ namespace music::domain
         return RenameGenreResult::GenreNotFound;
     }
 
+    RemoveGenreResult MusicCollection::removeGenre(std::int64_t genreId)
+    {
+        auto genre = std::find_if(
+            genres_.begin(),
+            genres_.end(),
+            [genreId](const Genre& existingGenre)
+            {
+                return existingGenre.id == genreId;
+            });
+
+        if (genre == genres_.end())
+        {
+            return RemoveGenreResult::GenreNotFound;
+        }
+
+        genres_.erase(genre);
+        for (Album& album : albums_)
+        {
+            album.genreIds.erase(
+                std::remove(
+                    album.genreIds.begin(),
+                    album.genreIds.end(),
+                    genreId),
+                album.genreIds.end());
+        }
+
+        return RemoveGenreResult::GenreRemoved;
+    }
+
     AddMoodTagResult MusicCollection::addMoodTag(MoodTag newMoodTag)
     {
         newMoodTag.displayName = trimLabelName(newMoodTag.displayName);
@@ -494,6 +612,36 @@ namespace music::domain
         }
 
         return RenameMoodTagResult::MoodTagNotFound;
+    }
+
+    RemoveMoodTagResult MusicCollection::removeMoodTag(
+        std::int64_t moodTagId)
+    {
+        auto moodTag = std::find_if(
+            moodTags_.begin(),
+            moodTags_.end(),
+            [moodTagId](const MoodTag& existingMoodTag)
+            {
+                return existingMoodTag.id == moodTagId;
+            });
+
+        if (moodTag == moodTags_.end())
+        {
+            return RemoveMoodTagResult::MoodTagNotFound;
+        }
+
+        moodTags_.erase(moodTag);
+        for (Album& album : albums_)
+        {
+            album.moodTagIds.erase(
+                std::remove(
+                    album.moodTagIds.begin(),
+                    album.moodTagIds.end(),
+                    moodTagId),
+                album.moodTagIds.end());
+        }
+
+        return RemoveMoodTagResult::MoodTagRemoved;
     }
 
     AddGenreToAlbumResult MusicCollection::addGenreToAlbum(

@@ -20,7 +20,17 @@ namespace music::domain
         Added,
         DuplicateId,
         DuplicateArtistId,
-        ArtistNotFound
+        ArtistNotFound,
+        DuplicateGenreId,
+        GenreNotFound,
+        DuplicateMoodTagId,
+        MoodTagNotFound
+    };
+
+    enum class RemoveAlbumResult
+    {
+        AlbumRemoved,
+        AlbumNotFound
     };
 
     enum class AddSongResult
@@ -76,6 +86,12 @@ namespace music::domain
         EmptyName
     };
 
+    enum class RemoveGenreResult
+    {
+        GenreRemoved,
+        GenreNotFound
+    };
+
     enum class AddMoodTagResult
     {
         Added,
@@ -90,6 +106,12 @@ namespace music::domain
         MoodTagNotFound,
         DuplicateName,
         EmptyName
+    };
+
+    enum class RemoveMoodTagResult
+    {
+        MoodTagRemoved,
+        MoodTagNotFound
     };
 
     enum class AddGenreToAlbumResult
@@ -143,6 +165,7 @@ namespace music::domain
 
         // Add a new album to the collection
         AddAlbumResult addAlbum(Album newAlbum);
+        RemoveAlbumResult removeAlbum(std::int64_t albumId);
 
         // Add a new song to the collection
         AddSongResult addSong(Song newSong);
@@ -181,6 +204,7 @@ namespace music::domain
         RenameGenreResult renameGenre(
             std::int64_t genreId,
             std::string newDisplayName);
+        RemoveGenreResult removeGenre(std::int64_t genreId);
 
         AddMoodTagResult addMoodTag(MoodTag newMoodTag);
         std::optional<MoodTag> findMoodTag(std::int64_t moodTagId) const;
@@ -188,6 +212,7 @@ namespace music::domain
         RenameMoodTagResult renameMoodTag(
             std::int64_t moodTagId,
             std::string newDisplayName);
+        RemoveMoodTagResult removeMoodTag(std::int64_t moodTagId);
 
         AddGenreToAlbumResult addGenreToAlbum(
             std::int64_t albumId,
