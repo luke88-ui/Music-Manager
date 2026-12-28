@@ -63,4 +63,76 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME MusicCollectionTests COMMAND MusicCollectionTests)
+
+    add_executable(CatalogServiceTests
+        tests/CatalogServiceTests.cpp
+        application/CatalogService.cpp
+        domain/MusicCollection.cpp
+    )
+
+    target_include_directories(CatalogServiceTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME CatalogServiceTests COMMAND CatalogServiceTests)
+
+    add_executable(WishlistCollectionTests
+        tests/WishlistCollectionTests.cpp
+        domain/WishlistCollection.cpp
+    )
+
+    target_include_directories(WishlistCollectionTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME WishlistCollectionTests COMMAND WishlistCollectionTests)
+
+    add_executable(WishlistServiceTests
+        tests/WishlistServiceTests.cpp
+        application/WishlistService.cpp
+        domain/WishlistCollection.cpp
+    )
+
+    target_include_directories(WishlistServiceTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME WishlistServiceTests COMMAND WishlistServiceTests)
+
+    add_executable(ListeningCollectionTests
+        tests/ListeningCollectionTests.cpp
+        domain/ListeningCollection.cpp
+    )
+
+    target_include_directories(ListeningCollectionTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME ListeningCollectionTests COMMAND ListeningCollectionTests)
+
+    add_executable(ListeningServiceTests
+        tests/ListeningServiceTests.cpp
+        application/ListeningService.cpp
+        domain/ListeningCollection.cpp
+        domain/MusicCollection.cpp
+    )
+
+    target_include_directories(ListeningServiceTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME ListeningServiceTests COMMAND ListeningServiceTests)
+
+    add_executable(DiscoveryServiceTests
+        tests/DiscoveryServiceTests.cpp
+        application/DiscoveryService.cpp
+        domain/ListeningCollection.cpp
+        domain/MusicCollection.cpp
+    )
+
+    target_include_directories(DiscoveryServiceTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME DiscoveryServiceTests COMMAND DiscoveryServiceTests)
 endif()
