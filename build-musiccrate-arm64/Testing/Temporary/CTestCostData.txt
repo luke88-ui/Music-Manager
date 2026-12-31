@@ -1,0 +1,11 @@
+CatalogServiceTests 12 0.00220486
+ListTests 8 0.00473678
+DomainModelTests 8 0.00377084
+MusicCollectionTests 10 0.00286142
+IdAllocatorTests 9 0.00326673
+WishlistCollectionTests 8 0.00331945
+WishlistServiceTests 8 0.00342074
+ListeningCollectionTests 8 0.00351761
+ListeningServiceTests 8 0.00403342
+DiscoveryServiceTests 8 0.00452869
+---

@@ -24,26 +24,26 @@ namespace music::domain
             || character == '\r' || character == '\f' || character == '\v';
     }
 
-    std::string MusicCollection::trimLabelName(const std::string& displayName)
+    std::string MusicCollection::trimAsciiWhitespace(const std::string& value)
     {
         std::size_t first = 0;
-        while (first < displayName.size() && isAsciiWhitespace(displayName[first]))
+        while (first < value.size() && isAsciiWhitespace(value[first]))
         {
             ++first;
         }
 
-        std::size_t last = displayName.size();
-        while (last > first && isAsciiWhitespace(displayName[last - 1]))
+        std::size_t last = value.size();
+        while (last > first && isAsciiWhitespace(value[last - 1]))
         {
             --last;
         }
 
-        return displayName.substr(first, last - first);
+        return value.substr(first, last - first);
     }
 
     std::string MusicCollection::normalizedLabelName(const std::string& displayName)
     {
-        std::string normalized = trimLabelName(displayName);
+        std::string normalized = trimAsciiWhitespace(displayName);
         for (char& character : normalized)
         {
             if (character >= 'A' && character <= 'Z')
@@ -63,6 +63,19 @@ namespace music::domain
             {
                 return AddAlbumResult::DuplicateId;
             }
+        }
+
+        newAlbum.title = trimAsciiWhitespace(newAlbum.title);
+        if (newAlbum.title.empty())
+        {
+            return AddAlbumResult::EmptyTitle;
+        }
+
+        if (newAlbum.releaseYear.has_value()
+            && (newAlbum.releaseYear.value() < 1
+                || newAlbum.releaseYear.value() > 9999))
+        {
+            return AddAlbumResult::InvalidReleaseYear;
         }
 
         for (std::size_t i = 0; i < newAlbum.artistIds.size(); i++)
@@ -154,6 +167,94 @@ namespace music::domain
 
         albums_.push_back(newAlbum);
         return AddAlbumResult::Added;
+    }
+
+    AddAlbumBatchResult MusicCollection::addAlbumWithEntities(
+        Album album,
+        std::vector<Artist> newArtists,
+        std::vector<Genre> newGenres,
+        std::vector<MoodTag> newMoodTags)
+    {
+        MusicCollection candidate(*this);
+
+        for (Artist& artist : newArtists)
+        {
+            const AddArtistResult result =
+                candidate.addArtist(std::move(artist));
+            if (result != AddArtistResult::Added)
+            {
+                return {
+                    AddAlbumBatchStatus::ArtistRejected,
+                    result,
+                    std::nullopt,
+                    std::nullopt,
+                    std::nullopt};
+            }
+        }
+
+        for (Genre& genre : newGenres)
+        {
+            const AddGenreResult result =
+                candidate.addGenre(std::move(genre));
+            if (result != AddGenreResult::Added)
+            {
+                return {
+                    AddAlbumBatchStatus::GenreRejected,
+                    std::nullopt,
+                    result,
+                    std::nullopt,
+                    std::nullopt};
+            }
+        }
+
+        for (MoodTag& moodTag : newMoodTags)
+        {
+            const AddMoodTagResult result =
+                candidate.addMoodTag(std::move(moodTag));
+            if (result != AddMoodTagResult::Added)
+            {
+                return {
+                    AddAlbumBatchStatus::MoodTagRejected,
+                    std::nullopt,
+                    std::nullopt,
+                    result,
+                    std::nullopt};
+            }
+        }
+
+        const AddAlbumResult result = candidate.addAlbum(std::move(album));
+        if (result != AddAlbumResult::Added)
+        {
+            return {
+                AddAlbumBatchStatus::AlbumRejected,
+                std::nullopt,
+                std::nullopt,
+                std::nullopt,
+                result};
+        }
+
+        swap(candidate);
+        return {
+            AddAlbumBatchStatus::Added,
+            std::nullopt,
+            std::nullopt,
+            std::nullopt,
+            std::nullopt};
+    }
+
+    void MusicCollection::swap(MusicCollection& other) noexcept
+    {
+        static_assert(noexcept(albums_.swap(other.albums_)));
+        static_assert(noexcept(songs_.swap(other.songs_)));
+        static_assert(noexcept(artists_.swap(other.artists_)));
+        static_assert(noexcept(genres_.swap(other.genres_)));
+        static_assert(noexcept(moodTags_.swap(other.moodTags_)));
+
+        albums_.swap(other.albums_);
+        songs_.swap(other.songs_);
+        artists_.swap(other.artists_);
+        genres_.swap(other.genres_);
+        moodTags_.swap(other.moodTags_);
     }
 
     RemoveAlbumResult MusicCollection::removeAlbum(std::int64_t albumId)
@@ -270,7 +371,7 @@ namespace music::domain
 
     AddArtistResult MusicCollection::addArtist(Artist newArtist)
     {
-        newArtist.displayName = trimLabelName(newArtist.displayName);
+        newArtist.displayName = trimAsciiWhitespace(newArtist.displayName);
         if (newArtist.displayName.empty())
         {
             return AddArtistResult::EmptyName;
@@ -315,7 +416,7 @@ namespace music::domain
         {
             if (artist.id == artistId)
             {
-                newDisplayName = trimLabelName(newDisplayName);
+                newDisplayName = trimAsciiWhitespace(newDisplayName);
                 if (newDisplayName.empty())
                 {
                     return RenameArtistResult::EmptyName;
@@ -425,7 +526,7 @@ namespace music::domain
 
     AddGenreResult MusicCollection::addGenre(Genre newGenre)
     {
-        newGenre.displayName = trimLabelName(newGenre.displayName);
+        newGenre.displayName = trimAsciiWhitespace(newGenre.displayName);
         if (newGenre.displayName.empty())
         {
             return AddGenreResult::EmptyName;
@@ -478,7 +579,7 @@ namespace music::domain
         {
             if (genre.id == genreId)
             {
-                newDisplayName = trimLabelName(newDisplayName);
+                newDisplayName = trimAsciiWhitespace(newDisplayName);
                 if (newDisplayName.empty())
                 {
                     return RenameGenreResult::EmptyName;
@@ -533,7 +634,7 @@ namespace music::domain
 
     AddMoodTagResult MusicCollection::addMoodTag(MoodTag newMoodTag)
     {
-        newMoodTag.displayName = trimLabelName(newMoodTag.displayName);
+        newMoodTag.displayName = trimAsciiWhitespace(newMoodTag.displayName);
         if (newMoodTag.displayName.empty())
         {
             return AddMoodTagResult::EmptyName;
@@ -588,7 +689,7 @@ namespace music::domain
         {
             if (moodTag.id == moodTagId)
             {
-                newDisplayName = trimLabelName(newDisplayName);
+                newDisplayName = trimAsciiWhitespace(newDisplayName);
                 if (newDisplayName.empty())
                 {
                     return RenameMoodTagResult::EmptyName;

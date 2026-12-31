@@ -25,6 +25,16 @@ if(BUILD_MUSICCRATE)
 
     add_executable(MusicCrate
         app/MusicCrateMain.cpp
+        app/MainWindow.cpp
+        app/MainWindow.h
+        application/CatalogService.cpp
+        application/IdAllocator.cpp
+        domain/MusicCollection.cpp
+        domain/ListeningCollection.cpp
+    )
+
+    target_include_directories(MusicCrate PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 
     target_link_libraries(MusicCrate PRIVATE Qt6::Widgets)
@@ -67,7 +77,9 @@ if(BUILD_TESTING)
     add_executable(CatalogServiceTests
         tests/CatalogServiceTests.cpp
         application/CatalogService.cpp
+        application/IdAllocator.cpp
         domain/MusicCollection.cpp
+        domain/ListeningCollection.cpp
     )
 
     target_include_directories(CatalogServiceTests PRIVATE
@@ -75,6 +87,19 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME CatalogServiceTests COMMAND CatalogServiceTests)
+
+    add_executable(IdAllocatorTests
+        tests/IdAllocatorTests.cpp
+        application/IdAllocator.cpp
+        domain/MusicCollection.cpp
+        domain/ListeningCollection.cpp
+    )
+
+    target_include_directories(IdAllocatorTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(NAME IdAllocatorTests COMMAND IdAllocatorTests)
 
     add_executable(WishlistCollectionTests
         tests/WishlistCollectionTests.cpp

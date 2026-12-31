@@ -4,11 +4,34 @@
     <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\MusicCrateMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\MainWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\application\CatalogService.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\application\IdAllocator.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\domain\MusicCollection.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\domain\ListeningCollection.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\MainWindow.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\CMakeLists.txt" />
   </ItemGroup>
   <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{15E26665-9E21-3161-935D-2F5B2DF2995D}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{1040A845-FC21-3439-81C1-41F09083E0CD}</UniqueIdentifier>
     </Filter>

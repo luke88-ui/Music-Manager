@@ -1,6 +1,8 @@
 #include "domain/MusicCollection.h"
 
+#include <cstdint>
 #include <iostream>
+#include <string>
 
 namespace
 {
@@ -74,11 +76,16 @@ namespace
 			== music::domain::AddAlbumResult::Added);
 		CHECK(collection.addAlbum(music::domain::Album(20, "Shared Title", {}))
 			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addAlbum(
+			music::domain::Album(30, " \tShared Title\n ", {}))
+			== music::domain::AddAlbumResult::Added);
 
 		const auto first = collection.findAlbum(10);
 		const auto second = collection.findAlbum(20);
+		const auto third = collection.findAlbum(30);
 		CHECK(first.has_value());
 		CHECK(second.has_value());
+		CHECK(third.has_value());
 		if (first.has_value())
 		{
 			CHECK(first->id == 10);
@@ -89,7 +96,135 @@ namespace
 			CHECK(second->id == 20);
 			CHECK(second->title == "Shared Title");
 		}
-		CHECK(collection.getAllAlbums().size() == 2);
+		if (third.has_value())
+		{
+			CHECK(third->id == 30);
+			CHECK(third->title == "Shared Title");
+		}
+		CHECK(collection.getAllAlbums().size() == 3);
+	}
+
+	void testRejectEmptyAlbumTitle()
+	{
+		music::domain::MusicCollection collection;
+
+		CHECK(collection.addAlbum(music::domain::Album(10, "", {}))
+			== music::domain::AddAlbumResult::EmptyTitle);
+		CHECK(collection.getAllAlbums().empty());
+		CHECK(!collection.findAlbum(10).has_value());
+	}
+
+	void testRejectWhitespaceOnlyAlbumTitles()
+	{
+		music::domain::MusicCollection collection;
+		const std::string whitespaceCharacters = " \t\n\r\f\v";
+		std::int64_t albumId = 10;
+
+		for (char whitespace : whitespaceCharacters)
+		{
+			CHECK(collection.addAlbum(music::domain::Album(
+				albumId++,
+				std::string(1, whitespace),
+				{}))
+				== music::domain::AddAlbumResult::EmptyTitle);
+		}
+
+		CHECK(collection.getAllAlbums().empty());
+	}
+
+	void testAlbumTitleTrimmingPreservesInternalContent()
+	{
+		music::domain::MusicCollection collection;
+		const std::string originalTitle =
+			" \t\n\r\f\vKind \t  of Blue\v\f\r\n\t ";
+		const music::domain::Album album(10, originalTitle, {});
+
+		CHECK(collection.addAlbum(album)
+			== music::domain::AddAlbumResult::Added);
+		CHECK(album.title == originalTitle);
+
+		const auto stored = collection.findAlbum(10);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->title == "Kind \t  of Blue");
+		}
+	}
+
+	void testAlbumReleaseYearValidation()
+	{
+		const auto checkAccepted = [](std::optional<int> releaseYear)
+		{
+			music::domain::MusicCollection collection;
+			CHECK(collection.addAlbum(music::domain::Album(
+				10,
+				"Valid Year",
+				{},
+				releaseYear))
+				== music::domain::AddAlbumResult::Added);
+
+			const auto stored = collection.findAlbum(10);
+			CHECK(stored.has_value());
+			if (stored.has_value())
+			{
+				CHECK(stored->releaseYear == releaseYear);
+			}
+		};
+
+		checkAccepted(std::nullopt);
+		checkAccepted(1);
+		checkAccepted(9999);
+
+		const auto checkRejected = [](int releaseYear)
+		{
+			music::domain::MusicCollection collection;
+			CHECK(collection.addAlbum(music::domain::Album(
+				1,
+				"Existing Album",
+				{},
+				std::nullopt))
+				== music::domain::AddAlbumResult::Added);
+
+			CHECK(collection.addAlbum(music::domain::Album(
+				2,
+				"Invalid Year",
+				{},
+				releaseYear))
+				== music::domain::AddAlbumResult::InvalidReleaseYear);
+			CHECK(collection.getAllAlbums().size() == 1);
+			CHECK(!collection.findAlbum(2).has_value());
+
+			const auto unchanged = collection.findAlbum(1);
+			CHECK(unchanged.has_value());
+			if (unchanged.has_value())
+			{
+				CHECK(unchanged->title == "Existing Album");
+				CHECK(!unchanged->releaseYear.has_value());
+			}
+		};
+
+		checkRejected(0);
+		checkRejected(-1);
+		checkRejected(10000);
+	}
+
+	void testDuplicateAlbumIdPrecedesEmptyTitleValidation()
+	{
+		music::domain::MusicCollection collection;
+		CHECK(collection.addAlbum(
+			music::domain::Album(10, "Existing Album", {}))
+			== music::domain::AddAlbumResult::Added);
+
+		CHECK(collection.addAlbum(music::domain::Album(10, " \t\r\n ", {}))
+			== music::domain::AddAlbumResult::DuplicateId);
+
+		const auto stored = collection.findAlbum(10);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->title == "Existing Album");
+		}
+		CHECK(collection.getAllAlbums().size() == 1);
 	}
 
 	void testRejectAlbumWithDuplicateArtistIds()
@@ -1370,18 +1505,29 @@ namespace
 		music::domain::MusicCollection collection;
 		CHECK(collection.addArtist(music::domain::Artist(1, "Artist"))
 			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addArtist(music::domain::Artist(4, "Last Album Artist"))
+			== music::domain::AddArtistResult::Added);
 		CHECK(collection.addGenre(music::domain::Genre(2, "Genre"))
+			== music::domain::AddGenreResult::Added);
+		CHECK(collection.addGenre(music::domain::Genre(5, "Last Album Genre"))
 			== music::domain::AddGenreResult::Added);
 		CHECK(collection.addMoodTag(music::domain::MoodTag(3, "Mood"))
 			== music::domain::AddMoodTagResult::Added);
+		CHECK(collection.addMoodTag(music::domain::MoodTag(
+			6,
+			"Last Album Mood"))
+			== music::domain::AddMoodTagResult::Added);
 
-		music::domain::Album removedAlbum(10, "Removed", {1});
-		removedAlbum.genreIds = {2};
-		removedAlbum.moodTagIds = {3};
+		music::domain::Album removedAlbum(
+			10,
+			"Shared Title",
+			{1, 4});
+		removedAlbum.genreIds = {2, 5};
+		removedAlbum.moodTagIds = {3, 6};
 		CHECK(collection.addAlbum(removedAlbum)
 			== music::domain::AddAlbumResult::Added);
 
-		music::domain::Album unrelatedAlbum(20, "Unrelated", {1});
+		music::domain::Album unrelatedAlbum(20, "Shared Title", {1});
 		unrelatedAlbum.genreIds = {2};
 		unrelatedAlbum.moodTagIds = {3};
 		CHECK(collection.addAlbum(unrelatedAlbum)
@@ -1407,8 +1553,11 @@ namespace
 		CHECK(collection.findSong(200).has_value());
 		CHECK(collection.findSong(300).has_value());
 		CHECK(collection.findArtist(1).has_value());
+		CHECK(collection.findArtist(4).has_value());
 		CHECK(collection.findGenre(2).has_value());
+		CHECK(collection.findGenre(5).has_value());
 		CHECK(collection.findMoodTag(3).has_value());
+		CHECK(collection.findMoodTag(6).has_value());
 
 		CHECK(collection.removeAlbum(10)
 			== music::domain::RemoveAlbumResult::AlbumRemoved);
@@ -1417,9 +1566,13 @@ namespace
 		if (albums.size() == 1)
 		{
 			CHECK(albums[0].id == 20);
+			CHECK(albums[0].title == "Shared Title");
 		}
 		CHECK(!collection.findAlbum(10).has_value());
 		CHECK(collection.findAlbum(20).has_value());
+		CHECK(collection.removeAlbum(10)
+			== music::domain::RemoveAlbumResult::AlbumNotFound);
+		CHECK(collection.getAllAlbums().size() == 1);
 
 		const auto songs = collection.getAllSongs();
 		CHECK(songs.size() == 2);
@@ -1439,8 +1592,11 @@ namespace
 		}
 
 		CHECK(collection.findArtist(1).has_value());
+		CHECK(collection.findArtist(4).has_value());
 		CHECK(collection.findGenre(2).has_value());
+		CHECK(collection.findGenre(5).has_value());
 		CHECK(collection.findMoodTag(3).has_value());
+		CHECK(collection.findMoodTag(6).has_value());
 	}
 
 	void testRemoveGenreAndAlbumAssociations()
@@ -1643,6 +1799,390 @@ namespace
 		CHECK(collection.findGenre(20).has_value());
 	}
 
+	void populateBatchBaseline(music::domain::MusicCollection& collection)
+	{
+		CHECK(collection.addArtist(music::domain::Artist(
+			10,
+			"Existing Artist"))
+			== music::domain::AddArtistResult::Added);
+		CHECK(collection.addGenre(music::domain::Genre(
+			20,
+			"Existing Genre"))
+			== music::domain::AddGenreResult::Added);
+		CHECK(collection.addMoodTag(music::domain::MoodTag(
+			30,
+			"Existing Mood"))
+			== music::domain::AddMoodTagResult::Added);
+
+		music::domain::Album existingAlbum(
+			40,
+			"Existing Album",
+			{10},
+			2000);
+		existingAlbum.genreIds = {20};
+		existingAlbum.moodTagIds = {30};
+		CHECK(collection.addAlbum(existingAlbum)
+			== music::domain::AddAlbumResult::Added);
+		CHECK(collection.addSong(music::domain::Song(
+			50,
+			"Existing Song",
+			1,
+			40))
+			== music::domain::AddSongResult::Added);
+	}
+
+	void checkBatchBaselineUnchanged(
+		const music::domain::MusicCollection& collection)
+	{
+		const auto albums = collection.getAllAlbums();
+		CHECK(albums.size() == 1);
+		if (albums.size() == 1)
+		{
+			CHECK(albums[0].id == 40);
+			CHECK(albums[0].title == "Existing Album");
+			CHECK(albums[0].artistIds.size() == 1);
+			if (albums[0].artistIds.size() == 1)
+			{
+				CHECK(albums[0].artistIds[0] == 10);
+			}
+			CHECK(albums[0].releaseYear == 2000);
+			CHECK(albums[0].genreIds.size() == 1);
+			if (albums[0].genreIds.size() == 1)
+			{
+				CHECK(albums[0].genreIds[0] == 20);
+			}
+			CHECK(albums[0].moodTagIds.size() == 1);
+			if (albums[0].moodTagIds.size() == 1)
+			{
+				CHECK(albums[0].moodTagIds[0] == 30);
+			}
+		}
+
+		const auto songs = collection.getAllSongs();
+		CHECK(songs.size() == 1);
+		if (songs.size() == 1)
+		{
+			CHECK(songs[0].id == 50);
+			CHECK(songs[0].trackTitle == "Existing Song");
+			CHECK(songs[0].albumId == 40);
+		}
+
+		const auto artists = collection.getAllArtists();
+		CHECK(artists.size() == 1);
+		if (artists.size() == 1)
+		{
+			CHECK(artists[0].id == 10);
+			CHECK(artists[0].displayName == "Existing Artist");
+		}
+
+		const auto genres = collection.getAllGenres();
+		CHECK(genres.size() == 1);
+		if (genres.size() == 1)
+		{
+			CHECK(genres[0].id == 20);
+			CHECK(genres[0].displayName == "Existing Genre");
+		}
+
+		const auto moodTags = collection.getAllMoodTags();
+		CHECK(moodTags.size() == 1);
+		if (moodTags.size() == 1)
+		{
+			CHECK(moodTags[0].id == 30);
+			CHECK(moodTags[0].displayName == "Existing Mood");
+		}
+	}
+
+	void testAddAlbumBatchWithAllEntityTypes()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(
+			41,
+			" \t Batch Album \n",
+			{11, 10},
+			2024);
+		album.genreIds = {21, 20};
+		album.moodTagIds = {31, 30};
+
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{
+				music::domain::Artist(11, " \tNew Artist  \n"),
+				music::domain::Artist(12, "Second Artist")
+			},
+			{
+				music::domain::Genre(21, " New Genre \t")
+			},
+			{
+				music::domain::MoodTag(31, " New Mood \n")
+			});
+
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::Added);
+		CHECK(!result.artistResult.has_value());
+		CHECK(!result.genreResult.has_value());
+		CHECK(!result.moodTagResult.has_value());
+		CHECK(!result.albumResult.has_value());
+
+		const auto stored = collection.findAlbum(41);
+		CHECK(stored.has_value());
+		if (stored.has_value())
+		{
+			CHECK(stored->title == "Batch Album");
+			CHECK(stored->artistIds.size() == 2);
+			if (stored->artistIds.size() == 2)
+			{
+				CHECK(stored->artistIds[0] == 11);
+				CHECK(stored->artistIds[1] == 10);
+			}
+			CHECK(stored->genreIds.size() == 2);
+			if (stored->genreIds.size() == 2)
+			{
+				CHECK(stored->genreIds[0] == 21);
+				CHECK(stored->genreIds[1] == 20);
+			}
+			CHECK(stored->moodTagIds.size() == 2);
+			if (stored->moodTagIds.size() == 2)
+			{
+				CHECK(stored->moodTagIds[0] == 31);
+				CHECK(stored->moodTagIds[1] == 30);
+			}
+		}
+
+		const auto artists = collection.getAllArtists();
+		CHECK(artists.size() == 3);
+		if (artists.size() == 3)
+		{
+			CHECK(artists[1].id == 11);
+			CHECK(artists[1].displayName == "New Artist");
+			CHECK(artists[2].id == 12);
+			CHECK(artists[2].displayName == "Second Artist");
+		}
+
+		const auto genres = collection.getAllGenres();
+		CHECK(genres.size() == 2);
+		if (genres.size() == 2)
+		{
+			CHECK(genres[1].id == 21);
+			CHECK(genres[1].displayName == "New Genre");
+		}
+
+		const auto moodTags = collection.getAllMoodTags();
+		CHECK(moodTags.size() == 2);
+		if (moodTags.size() == 2)
+		{
+			CHECK(moodTags[1].id == 31);
+			CHECK(moodTags[1].displayName == "New Mood");
+		}
+	}
+
+	void testAddAlbumBatchWithAlbumOnly()
+	{
+		music::domain::MusicCollection collection;
+		const auto result = collection.addAlbumWithEntities(
+			music::domain::Album(1, "Album Only", {}),
+			{},
+			{},
+			{});
+
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::Added);
+		CHECK(collection.getAllAlbums().size() == 1);
+		CHECK(collection.getAllArtists().empty());
+		CHECK(collection.getAllGenres().empty());
+		CHECK(collection.getAllMoodTags().empty());
+	}
+
+	void testAlbumBatchInvalidArtistLeavesCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(41, "New Album", {11, 10}, 2024);
+		album.genreIds = {21};
+		album.moodTagIds = {31};
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{music::domain::Artist(11, " \t ")},
+			{music::domain::Genre(21, "New Genre")},
+			{music::domain::MoodTag(31, "New Mood")});
+
+		CHECK(result.status
+			== music::domain::AddAlbumBatchStatus::ArtistRejected);
+		CHECK(result.artistResult == music::domain::AddArtistResult::EmptyName);
+		checkBatchBaselineUnchanged(collection);
+	}
+
+	void testAlbumBatchInvalidGenreLeavesCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(41, "New Album", {11, 10}, 2024);
+		album.genreIds = {21};
+		album.moodTagIds = {31};
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{music::domain::Artist(11, "New Artist")},
+			{music::domain::Genre(21, " \t ")},
+			{music::domain::MoodTag(31, "New Mood")});
+
+		CHECK(result.status
+			== music::domain::AddAlbumBatchStatus::GenreRejected);
+		CHECK(result.genreResult == music::domain::AddGenreResult::EmptyName);
+		checkBatchBaselineUnchanged(collection);
+	}
+
+	void testAlbumBatchInvalidMoodTagLeavesCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(41, "New Album", {11, 10}, 2024);
+		album.genreIds = {21};
+		album.moodTagIds = {31};
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{music::domain::Artist(11, "New Artist")},
+			{music::domain::Genre(21, "New Genre")},
+			{music::domain::MoodTag(31, " \t ")});
+
+		CHECK(result.status
+			== music::domain::AddAlbumBatchStatus::MoodTagRejected);
+		CHECK(result.moodTagResult
+			== music::domain::AddMoodTagResult::EmptyName);
+		checkBatchBaselineUnchanged(collection);
+	}
+
+	void testAlbumBatchInvalidTitleLeavesCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(41, " \t\r\n ", {11, 10}, 2024);
+		album.genreIds = {21};
+		album.moodTagIds = {31};
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{music::domain::Artist(11, "New Artist")},
+			{music::domain::Genre(21, "New Genre")},
+			{music::domain::MoodTag(31, "New Mood")});
+
+		CHECK(result.status
+			== music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult == music::domain::AddAlbumResult::EmptyTitle);
+		checkBatchBaselineUnchanged(collection);
+	}
+
+	void testAlbumBatchInvalidReleaseYearLeavesCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album album(
+			41,
+			"Invalid Release Year",
+			{11},
+			0);
+		album.genreIds = {21};
+		album.moodTagIds = {31};
+
+		const auto result = collection.addAlbumWithEntities(
+			album,
+			{music::domain::Artist(11, "Staged Artist")},
+			{music::domain::Genre(21, "Staged Genre")},
+			{music::domain::MoodTag(31, "Staged Mood")});
+
+		CHECK(result.status
+			== music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult
+			== music::domain::AddAlbumResult::InvalidReleaseYear);
+		checkBatchBaselineUnchanged(collection);
+		CHECK(!collection.findArtist(11).has_value());
+		CHECK(!collection.findGenre(21).has_value());
+		CHECK(!collection.findMoodTag(31).has_value());
+		CHECK(!collection.findAlbum(41).has_value());
+	}
+
+	void testAlbumBatchMissingAssociationsLeaveCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album missingArtist(41, "Missing Artist", {999});
+		auto result = collection.addAlbumWithEntities(
+			missingArtist,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult == music::domain::AddAlbumResult::ArtistNotFound);
+		checkBatchBaselineUnchanged(collection);
+
+		music::domain::Album missingGenre(42, "Missing Genre", {10});
+		missingGenre.genreIds = {999};
+		result = collection.addAlbumWithEntities(
+			missingGenre,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult == music::domain::AddAlbumResult::GenreNotFound);
+		checkBatchBaselineUnchanged(collection);
+
+		music::domain::Album missingMoodTag(43, "Missing Mood", {10});
+		missingMoodTag.moodTagIds = {999};
+		result = collection.addAlbumWithEntities(
+			missingMoodTag,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult
+			== music::domain::AddAlbumResult::MoodTagNotFound);
+		checkBatchBaselineUnchanged(collection);
+	}
+
+	void testAlbumBatchDuplicateAssociationsLeaveCatalogUnchanged()
+	{
+		music::domain::MusicCollection collection;
+		populateBatchBaseline(collection);
+
+		music::domain::Album duplicateArtists(41, "Duplicate Artists", {10, 10});
+		auto result = collection.addAlbumWithEntities(
+			duplicateArtists,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult
+			== music::domain::AddAlbumResult::DuplicateArtistId);
+		checkBatchBaselineUnchanged(collection);
+
+		music::domain::Album duplicateGenres(42, "Duplicate Genres", {10});
+		duplicateGenres.genreIds = {20, 20};
+		result = collection.addAlbumWithEntities(
+			duplicateGenres,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult
+			== music::domain::AddAlbumResult::DuplicateGenreId);
+		checkBatchBaselineUnchanged(collection);
+
+		music::domain::Album duplicateMoodTags(43, "Duplicate MoodTags", {10});
+		duplicateMoodTags.moodTagIds = {30, 30};
+		result = collection.addAlbumWithEntities(
+			duplicateMoodTags,
+			{},
+			{},
+			{});
+		CHECK(result.status == music::domain::AddAlbumBatchStatus::AlbumRejected);
+		CHECK(result.albumResult
+			== music::domain::AddAlbumResult::DuplicateMoodTagId);
+		checkBatchBaselineUnchanged(collection);
+	}
+
 	void runTest(const char* name, void (*test)())
 	{
 		const int failuresBefore = failures;
@@ -1657,6 +2197,14 @@ int main()
 	runTest("add and find album", testAddAndFindAlbum);
 	runTest("reject duplicate album ID", testRejectDuplicateAlbumId);
 	runTest("duplicate album titles are allowed", testDuplicateAlbumTitlesAreAllowed);
+	runTest("reject empty Album title", testRejectEmptyAlbumTitle);
+	runTest("reject whitespace-only Album titles", testRejectWhitespaceOnlyAlbumTitles);
+	runTest("trim Album title and preserve internal content",
+		testAlbumTitleTrimmingPreservesInternalContent);
+	runTest("Album release year validation",
+		testAlbumReleaseYearValidation);
+	runTest("duplicate Album ID precedes empty title validation",
+		testDuplicateAlbumIdPrecedesEmptyTitleValidation);
 	runTest("reject album with duplicate artist IDs", testRejectAlbumWithDuplicateArtistIds);
 	runTest("reject album with unknown artist ID", testRejectAlbumWithUnknownArtistId);
 	runTest("add album with multiple valid artists", testAddAlbumWithMultipleValidArtists);
@@ -1711,6 +2259,24 @@ int main()
 	runTest("remove album and associated songs", testRemoveAlbumAndAssociatedSongs);
 	runTest("remove genre and album associations", testRemoveGenreAndAlbumAssociations);
 	runTest("remove mood tag and album associations", testRemoveMoodTagAndAlbumAssociations);
+	runTest("add Album batch with all entity types",
+		testAddAlbumBatchWithAllEntityTypes);
+	runTest("add Album batch with Album only",
+		testAddAlbumBatchWithAlbumOnly);
+	runTest("invalid Artist leaves Album batch unchanged",
+		testAlbumBatchInvalidArtistLeavesCatalogUnchanged);
+	runTest("invalid Genre leaves Album batch unchanged",
+		testAlbumBatchInvalidGenreLeavesCatalogUnchanged);
+	runTest("invalid MoodTag leaves Album batch unchanged",
+		testAlbumBatchInvalidMoodTagLeavesCatalogUnchanged);
+	runTest("invalid Album title leaves Album batch unchanged",
+		testAlbumBatchInvalidTitleLeavesCatalogUnchanged);
+	runTest("invalid release year leaves Album batch unchanged",
+		testAlbumBatchInvalidReleaseYearLeavesCatalogUnchanged);
+	runTest("missing Album associations leave batch unchanged",
+		testAlbumBatchMissingAssociationsLeaveCatalogUnchanged);
+	runTest("duplicate Album associations leave batch unchanged",
+		testAlbumBatchDuplicateAssociationsLeaveCatalogUnchanged);
 
 	if (failures != 0)
 	{

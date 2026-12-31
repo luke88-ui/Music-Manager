@@ -24,7 +24,9 @@ namespace music::domain
         DuplicateGenreId,
         GenreNotFound,
         DuplicateMoodTagId,
-        MoodTagNotFound
+        MoodTagNotFound,
+        EmptyTitle,
+        InvalidReleaseYear
     };
 
     enum class RemoveAlbumResult
@@ -100,6 +102,24 @@ namespace music::domain
         EmptyName
     };
 
+    enum class AddAlbumBatchStatus
+    {
+        Added,
+        ArtistRejected,
+        GenreRejected,
+        MoodTagRejected,
+        AlbumRejected
+    };
+
+    struct AddAlbumBatchResult
+    {
+        AddAlbumBatchStatus status;
+        std::optional<AddArtistResult> artistResult;
+        std::optional<AddGenreResult> genreResult;
+        std::optional<AddMoodTagResult> moodTagResult;
+        std::optional<AddAlbumResult> albumResult;
+    };
+
     enum class RenameMoodTagResult
     {
         Renamed,
@@ -158,13 +178,19 @@ namespace music::domain
         // Check whether an album ID already exists
         bool hasAlbum(std::int64_t albumId) const;
         static bool isAsciiWhitespace(char character);
-        static std::string trimLabelName(const std::string& displayName);
+        static std::string trimAsciiWhitespace(const std::string& value);
         static std::string normalizedLabelName(const std::string& displayName);
+        void swap(MusicCollection& other) noexcept;
 
     public:
 
         // Add a new album to the collection
         AddAlbumResult addAlbum(Album newAlbum);
+        AddAlbumBatchResult addAlbumWithEntities(
+            Album album,
+            std::vector<Artist> newArtists,
+            std::vector<Genre> newGenres,
+            std::vector<MoodTag> newMoodTags);
         RemoveAlbumResult removeAlbum(std::int64_t albumId);
 
         // Add a new song to the collection
