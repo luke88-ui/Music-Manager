@@ -27,6 +27,8 @@ if(BUILD_MUSICCRATE)
         app/MusicCrateMain.cpp
         app/MainWindow.cpp
         app/MainWindow.h
+        app/CrateSortFilterProxyModel.cpp
+        app/CrateSortFilterProxyModel.h
         application/CatalogService.cpp
         application/IdAllocator.cpp
         domain/MusicCollection.cpp
@@ -160,4 +162,38 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME DiscoveryServiceTests COMMAND DiscoveryServiceTests)
+
+    if(BUILD_MUSICCRATE)
+        find_package(Qt6 6.12.1 QUIET COMPONENTS Test)
+
+        if(Qt6Test_FOUND)
+            add_executable(CrateSortFilterProxyModelTests
+                tests/CrateSortFilterProxyModelTests.cpp
+                app/CrateSortFilterProxyModel.cpp
+                app/CrateSortFilterProxyModel.h
+            )
+
+            set_target_properties(CrateSortFilterProxyModelTests PROPERTIES
+                AUTOMOC ON
+            )
+
+            target_include_directories(CrateSortFilterProxyModelTests PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}
+            )
+
+            target_link_libraries(CrateSortFilterProxyModelTests PRIVATE
+                Qt6::Test
+                Qt6::Gui
+            )
+
+            add_test(
+                NAME CrateSortFilterProxyModelTests
+                COMMAND CrateSortFilterProxyModelTests
+            )
+        else()
+            message(STATUS
+                "Qt6 Test not found; CrateSortFilterProxyModelTests will not be built."
+            )
+        endif()
+    endif()
 endif()

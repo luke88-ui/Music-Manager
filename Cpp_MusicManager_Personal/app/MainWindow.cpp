@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "application/CatalogService.h"
+#include "CrateSortFilterProxyModel.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -43,8 +44,6 @@ namespace music::app
 {
     namespace
     {
-        constexpr int AlbumIdRole = Qt::UserRole + 1;
-
         QString toQString(const std::string& value)
         {
             return QString::fromUtf8(
@@ -76,9 +75,13 @@ namespace music::app
             return displayNames.join(", ");
         }
 
-        std::optional<std::int64_t> selectedAlbumId(const QTableView* table)
+        std::optional<std::int64_t> selectedAlbumId(
+            const QTableView* table,
+            const CrateSortFilterProxyModel* proxyModel)
         {
-            if (table == nullptr || table->selectionModel() == nullptr)
+            if (table == nullptr
+                || table->selectionModel() == nullptr
+                || proxyModel == nullptr)
             {
                 return std::nullopt;
             }
@@ -90,9 +93,17 @@ namespace music::app
                 return std::nullopt;
             }
 
+            const QModelIndex sourceIndex =
+                proxyModel->mapToSource(selectedRows.front());
+            if (!sourceIndex.isValid())
+            {
+                return std::nullopt;
+            }
+
             bool idIsValid = false;
-            const qlonglong albumId = selectedRows.front()
-                .data(AlbumIdRole)
+            const qlonglong albumId = sourceIndex
+                .siblingAtColumn(0)
+                .data(CrateAlbumIdRole)
                 .toLongLong(&idIsValid);
             if (!idIsValid)
             {
@@ -570,15 +581,24 @@ namespace music::app
             subtitle->setWordWrap(true);
             layout->addWidget(subtitle);
 
+            auto* searchInput = new QLineEdit(page);
+            searchInput->setObjectName("crateSearchInput");
+            searchInput->setPlaceholderText(
+                QStringLiteral("Search Albums or Artists"));
+            layout->addWidget(searchInput);
+
             auto* table = new QTableView(page);
             table->setObjectName("crateAlbumTable");
-            auto* model = new QStandardItemModel(table);
+            auto* model = new QStandardItemModel(page);
             model->setHorizontalHeaderLabels({
                 QStringLiteral("Album"),
                 QStringLiteral("Artist(s)"),
                 QStringLiteral("Release year"),
                 QStringLiteral("Genre(s)")});
-            table->setModel(model);
+            auto* proxyModel = new CrateSortFilterProxyModel(page);
+            proxyModel->setSourceModel(model);
+            proxyModel->sort(0, Qt::AscendingOrder);
+            table->setModel(proxyModel);
             table->setEditTriggers(QAbstractItemView::NoEditTriggers);
             table->setSelectionBehavior(QAbstractItemView::SelectRows);
             table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -586,26 +606,49 @@ namespace music::app
                 table->selectionModel(),
                 &QItemSelectionModel::selectionChanged,
                 page,
-                [table, removeAlbumButton](
+                [table, proxyModel, removeAlbumButton](
                     const QItemSelection&,
                     const QItemSelection&)
                 {
                     removeAlbumButton->setEnabled(
-                        selectedAlbumId(table).has_value());
+                        selectedAlbumId(table, proxyModel).has_value());
                 });
             table->verticalHeader()->setVisible(false);
-            table->horizontalHeader()->setSectionResizeMode(
+            auto* header = table->horizontalHeader();
+            header->setSectionResizeMode(
                 0,
                 QHeaderView::Stretch);
-            table->horizontalHeader()->setSectionResizeMode(
+            header->setSectionResizeMode(
                 1,
                 QHeaderView::Stretch);
-            table->horizontalHeader()->setSectionResizeMode(
+            header->setSectionResizeMode(
                 2,
                 QHeaderView::ResizeToContents);
-            table->horizontalHeader()->setSectionResizeMode(
+            header->setSectionResizeMode(
                 3,
                 QHeaderView::Stretch);
+            header->setSectionsClickable(true);
+            header->setSortIndicatorShown(true);
+            header->setSortIndicator(0, Qt::AscendingOrder);
+            QObject::connect(
+                header,
+                &QHeaderView::sectionClicked,
+                page,
+                [proxyModel, header](int column)
+                {
+                    if (column < 0 || column > 2)
+                    {
+                        return;
+                    }
+
+                    const Qt::SortOrder order =
+                        proxyModel->sortColumn() == column
+                        && proxyModel->sortOrder() == Qt::AscendingOrder
+                        ? Qt::DescendingOrder
+                        : Qt::AscendingOrder;
+                    proxyModel->sort(column, order);
+                    header->setSortIndicator(column, order);
+                });
 
             auto* emptyState = new QLabel(
                 QStringLiteral("No albums in your Crate yet."),
@@ -615,14 +658,49 @@ namespace music::app
             layout->addWidget(table, 1);
             layout->addWidget(emptyState, 1);
 
+            const auto updateEmptyState =
+                [model, proxyModel, table, emptyState]()
+                {
+                    if (model->rowCount() == 0)
+                    {
+                        emptyState->setText(
+                            QStringLiteral("No albums in your Crate yet."));
+                        table->setVisible(false);
+                        emptyState->setVisible(true);
+                    }
+                    else if (proxyModel->rowCount() == 0)
+                    {
+                        emptyState->setText(
+                            QStringLiteral("No albums match your search."));
+                        table->setVisible(false);
+                        emptyState->setVisible(true);
+                    }
+                    else
+                    {
+                        table->setVisible(true);
+                        emptyState->setVisible(false);
+                    }
+                };
+
             const auto refreshAlbumTable =
                 [&catalogService,
                  model,
+                 proxyModel,
                  table,
-                 emptyState,
+                 header,
+                 searchInput,
+                 updateEmptyState,
                  removeAlbumButton](
                     std::optional<std::int64_t> albumToSelect = std::nullopt)
                 {
+                    const QString activeQuery = searchInput->text();
+                    const int activeSortColumn =
+                        proxyModel->sortColumn() < 0
+                        ? 0
+                        : proxyModel->sortColumn();
+                    const Qt::SortOrder activeSortOrder =
+                        proxyModel->sortOrder();
+
                     table->clearSelection();
                     removeAlbumButton->setEnabled(false);
                     model->removeRows(0, model->rowCount());
@@ -638,23 +716,54 @@ namespace music::app
                         albumItem->setData(
                             QVariant::fromValue<qlonglong>(
                                 static_cast<qlonglong>(summary.id)),
-                            AlbumIdRole);
+                            CrateAlbumIdRole);
 
                         const QString releaseYear =
                             summary.releaseYear.has_value()
                             ? QString::number(summary.releaseYear.value())
                             : missingValue;
 
+                        auto* artistItem =
+                            new QStandardItem(joinNames(summary.artistNames));
+                        QStringList individualArtistNames;
+                        for (const std::string& artistName
+                             : summary.artistNames)
+                        {
+                            individualArtistNames.push_back(
+                                toQString(artistName));
+                        }
+                        artistItem->setData(
+                            individualArtistNames,
+                            CrateArtistNamesRole);
+
+                        auto* releaseYearItem =
+                            new QStandardItem(releaseYear);
+                        if (summary.releaseYear.has_value())
+                        {
+                            releaseYearItem->setData(
+                                summary.releaseYear.value(),
+                                CrateReleaseYearRole);
+                        }
+                        else
+                        {
+                            releaseYearItem->setData(
+                                QVariant(),
+                                CrateReleaseYearRole);
+                        }
+
                         model->appendRow({
                             albumItem,
-                            new QStandardItem(joinNames(summary.artistNames)),
-                            new QStandardItem(releaseYear),
+                            artistItem,
+                            releaseYearItem,
                             new QStandardItem(joinNames(summary.genreNames))});
                     }
 
-                    const bool hasAlbums = model->rowCount() > 0;
-                    table->setVisible(hasAlbums);
-                    emptyState->setVisible(!hasAlbums);
+                    proxyModel->setSearchQuery(activeQuery);
+                    proxyModel->sort(activeSortColumn, activeSortOrder);
+                    header->setSortIndicator(
+                        activeSortColumn,
+                        activeSortOrder);
+                    updateEmptyState();
 
                     if (!albumToSelect.has_value())
                     {
@@ -664,25 +773,45 @@ namespace music::app
                     for (int row = 0; row < model->rowCount(); ++row)
                     {
                         bool idIsValid = false;
-                        const qlonglong rowAlbumId = model
-                            ->index(row, 0)
-                            .data(AlbumIdRole)
+                        const QModelIndex sourceIndex = model->index(row, 0);
+                        const qlonglong rowAlbumId = sourceIndex
+                            .data(CrateAlbumIdRole)
                             .toLongLong(&idIsValid);
                         if (idIsValid
                             && rowAlbumId
                                 == static_cast<qlonglong>(
                                     albumToSelect.value()))
                         {
-                            const QModelIndex albumIndex =
-                                model->index(row, 0);
-                            table->selectRow(row);
-                            table->setCurrentIndex(albumIndex);
-                            table->scrollTo(albumIndex);
+                            const QModelIndex proxyIndex =
+                                proxyModel->mapFromSource(sourceIndex);
+                            if (!proxyIndex.isValid())
+                            {
+                                return;
+                            }
+
+                            table->selectRow(proxyIndex.row());
+                            table->setCurrentIndex(proxyIndex);
+                            table->scrollTo(proxyIndex);
                             return;
                         }
                     }
                 };
             refreshAlbumTable();
+
+            QObject::connect(
+                searchInput,
+                &QLineEdit::textChanged,
+                page,
+                [proxyModel,
+                 table,
+                 removeAlbumButton,
+                 updateEmptyState](const QString& query)
+                {
+                    proxyModel->setSearchQuery(query);
+                    table->clearSelection();
+                    removeAlbumButton->setEnabled(false);
+                    updateEmptyState();
+                });
 
             QObject::connect(
                 addAlbumButton,
@@ -705,10 +834,12 @@ namespace music::app
                 [&catalogService,
                  page,
                  table,
+                 proxyModel,
                  removeAlbumButton,
                  refreshAlbumTable]()
                 {
-                    const auto albumId = selectedAlbumId(table);
+                    const auto albumId =
+                        selectedAlbumId(table, proxyModel);
                     if (!albumId.has_value())
                     {
                         QMessageBox::warning(
@@ -802,17 +933,29 @@ namespace music::app
                 table,
                 &QTableView::doubleClicked,
                 page,
-                [&catalogService, page](const QModelIndex& index)
+                [&catalogService, page, proxyModel](
+                    const QModelIndex& index)
                 {
                     if (!index.isValid())
                     {
                         return;
                     }
 
+                    const QModelIndex sourceIndex =
+                        proxyModel->mapToSource(index.siblingAtColumn(0));
+                    if (!sourceIndex.isValid())
+                    {
+                        QMessageBox::warning(
+                            page,
+                            QStringLiteral("Album unavailable"),
+                            QStringLiteral(
+                                "The selected Album could not be identified."));
+                        return;
+                    }
+
                     bool idIsValid = false;
-                    const qlonglong albumId = index
-                        .siblingAtColumn(0)
-                        .data(AlbumIdRole)
+                    const qlonglong albumId = sourceIndex
+                        .data(CrateAlbumIdRole)
                         .toLongLong(&idIsValid);
                     if (!idIsValid)
                     {
