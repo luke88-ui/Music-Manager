@@ -7,6 +7,9 @@
     <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\MainWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\CrateSortFilterProxyModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\application\CatalogService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -22,6 +25,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\MainWindow.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\CrateSortFilterProxyModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

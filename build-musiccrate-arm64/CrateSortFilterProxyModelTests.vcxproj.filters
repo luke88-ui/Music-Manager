@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\mocs_compilation_Debug.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\tests\CrateSortFilterProxyModelTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\CrateSortFilterProxyModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\mocs_compilation_Release.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\mocs_compilation_MinSizeRel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\mocs_compilation_RelWithDebInfo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\app\CrateSortFilterProxyModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CMakeFiles\31cd92b8e3c10062497549318cda0077\timestamp_(CONFIG).rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\Cpp_MusicManager_Personal\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\timestamp_Debug" />
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\timestamp_Release" />
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\timestamp_MinSizeRel" />
+    <None Include="C:\Users\lukeb\source\repos\Cpp_MusicManager_Personal\build-musiccrate-arm64\CrateSortFilterProxyModelTests_autogen\timestamp_RelWithDebInfo" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{A95B74A0-9BA7-351D-83A4-DBDDD62CF10D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{15E26665-9E21-3161-935D-2F5B2DF2995D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{1040A845-FC21-3439-81C1-41F09083E0CD}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

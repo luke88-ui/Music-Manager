@@ -14,6 +14,7 @@ C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMa
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ListeningCollectionTests.dir
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ListeningServiceTests.dir
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/DiscoveryServiceTests.dir
+C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/CrateSortFilterProxyModelTests.dir
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/RUN_TESTS.dir
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ALL_BUILD.dir
 C:/Users/lukeb/source/repos/Cpp_MusicManager_Personal/build-musiccrate-arm64/CMakeFiles/ZERO_CHECK.dir
